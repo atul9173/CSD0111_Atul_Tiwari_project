@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Tracker | Atul Tiwari</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; color: #1e293b; line-height: 1.5; padding: 20px 14px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .app-header { background: linear-gradient(135deg, #1a2a44, #0f766e); color: #ffffff; padding: 24px 20px; border-radius: 12px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); }
+    .app-header h1 { font-size: 1.8rem; margin-bottom: 6px; }
+    .app-header p { font-size: 0.98rem; color: #e2e8f0; margin-bottom: 10px; }
+    .student-badge { display: inline-block; background: rgba(255, 255, 255, 0.16); padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .card { background: #ffffff; border-radius: 10px; padding: 18px 16px; text-align: center; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); border-top: 4px solid #1a2a44; }
+    .income-card { border-top-color: #16a34a; }
+    .expense-card { border-top-color: #dc2626; }
+    .savings-card { border-top-color: #2563eb; }
+    .card-label { display: block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; color: #64748b; margin-bottom: 6px; }
+    .card-value { font-size: 1.55rem; font-weight: 700; }
+    .income-card .card-value { color: #16a34a; }
+    .expense-card .card-value { color: #dc2626; }
+    .savings-card .card-value { color: #2563eb; }
+    .form-card, .history-card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); }
+    .form-card h2, .history-card h2 { font-size: 1.15rem; color: #1a2a44; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group label { font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .form-group input, .form-group select, #filterCategory { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.94rem; color: #1e293b; background-color: #ffffff; }
+    .error-msg { color: #dc2626; font-size: 0.88rem; font-weight: 600; min-height: 20px; margin-bottom: 10px; }
+    .btn-primary { width: 100%; padding: 12px 16px; background-color: #1a2a44; color: #ffffff; border: none; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background-color: #0f766e; }
+    .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .history-header h2 { margin-bottom: 0; }
+    .history-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-secondary { padding: 10px 14px; background-color: #64748b; color: #ffffff; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.92rem; }
+    th { background-color: #f8fafc; color: #334155; font-weight: 700; }
+    .amount-income { color: #16a34a; font-weight: 700; }
+    .amount-expense { color: #dc2626; font-weight: 700; }
+    .btn-delete { background-color: #fee2e2; color: #b91c1c; border: none; padding: 5px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .empty-row { text-align: center; color: #64748b; padding: 20px; }
+    @media (max-width: 680px) { .summary-grid { grid-template-columns: 1fr; } .app-header h1 { font-size: 1.45rem; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <h1>Personal Expense Tracker</h1>
+      <p>Track daily income, expenses &amp; monthly savings effortlessly</p>
+      <span class="student-badge">Atul Tiwari | BETN1CS26112 | B.Tech CSE (1st Sem)</span>
+    </header>
+    <section class="summary-grid">
+      <div class="card income-card"><span class="card-label">TOTAL INCOME</span><strong id="totalIncome" class="card-value">₹0</strong></div>
+      <div class="card expense-card"><span class="card-label">TOTAL EXPENSE</span><strong id="totalExpense" class="card-value">₹0</strong></div>
+      <div class="card savings-card"><span class="card-label">NET SAVINGS</span><strong id="netSavings" class="card-value">₹0</strong></div>
+    </section>
+    <section class="form-card">
+      <h2>Add New Transaction</h2>
+      <form id="transactionForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group"><label for="descInput">Description</label><input type="text" id="descInput" placeholder="e.g., Hostel Mess Fee" required /></div>
+          <div class="form-group"><label for="amountInput">Amount (₹)</label><input type="number" id="amountInput" placeholder="e.g., 2200" min="1" step="0.01" required /></div>
+          <div class="form-group"><label for="typeInput">Type</label><select id="typeInput"><option value="Expense">Expense (-)</option><option value="Income">Income (+)</option></select></div>
+          <div class="form-group"><label for="categoryInput">Category</label><select id="categoryInput"><option value="Food">Food &amp; Mess</option><option value="Allowance">Allowance</option><option value="Travel">Travel</option><option value="Stationery">Stationery</option><option value="Recharge">Recharge</option><option value="Other">Other</option></select></div>
+          <div class="form-group"><label for="dateInput">Date</label><input type="date" id="dateInput" required /></div>
+        </div>
+        <p id="errorMsg" class="error-msg" role="alert"></p>
+        <button type="submit" class="btn-primary">+ Add Transaction</button>
+      </form>
+    </section>
+    <section class="history-card">
+      <div class="history-header">
+        <h2>Transaction History</h2>
+        <div class="history-actions">
+          <select id="filterCategory"><option value="All">All Categories</option><option value="Food">Food &amp; Mess</option><option value="Allowance">Allowance</option><option value="Travel">Travel</option><option value="Stationery">Stationery</option><option value="Recharge">Recharge</option><option value="Other">Other</option></select>
+          <button type="button" id="clearAllBtn" class="btn-secondary">Clear All</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th>Action</th></tr></thead>
+          <tbody id="transactionTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script src="script.js"></script>
+  <script>
+    if (!window.__trackerInitialized) {
+      window.__trackerInitialized = true;
+      const STORAGE_KEY = "csd0111_expense_tracker_v1";
+      const defaults = [
+        { id: 1, date: "2026-10-01", description: "Monthly Pocket Money", category: "Allowance", type: "Income", amount: 5000 },
+        { id: 2, date: "2026-10-02", description: "Hostel Mess Fee", category: "Food", type: "Expense", amount: 2200 },
+        { id: 3, date: "2026-10-06", description: "Mobile Data Recharge", category: "Recharge", type: "Expense", amount: 299 },
+        { id: 4, date: "2026-10-10", description: "Part-time Tutoring Fee", category: "Allowance", type: "Income", amount: 1500 },
+        { id: 5, date: "2026-10-12", description: "Bus Pass Renewal", category: "Travel", type: "Expense", amount: 350 }
+      ];
+      let transactions = (() => { try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : [...defaults]; } catch { return [...defaults]; } })();
+      const form = document.getElementById("transactionForm"), descInput = document.getElementById("descInput"), amountInput = document.getElementById("amountInput"), typeInput = document.getElementById("typeInput"), categoryInput = document.getElementById("categoryInput"), dateInput = document.getElementById("dateInput"), errorMsg = document.getElementById("errorMsg"), filterCategory = document.getElementById("filterCategory"), clearAllBtn = document.getElementById("clearAllBtn"), tableBody = document.getElementById("transactionTableBody");
+      const fmt = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+      const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions)); } catch {} };
+      function updateSummary() {
+        let inc = 0, exp = 0;
+        transactions.forEach(t => t.type === "Income" ? inc += t.amount : exp += t.amount);
+        document.getElementById("totalIncome").textContent = fmt(inc);
+        document.getElementById("totalExpense").textContent = fmt(exp);
+        document.getElementById("netSavings").textContent = fmt(inc - exp);
+      }
+      function renderTable() {
+        const cat = filterCategory.value;
+        const list = cat === "All" ? transactions : transactions.filter(t => t.category === cat);
+        tableBody.innerHTML = list.length ? "" : '<tr><td colspan="6" class="empty-row">No transactions found.</td></tr>';
+        list.forEach(t => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${t.date}</td><td>${t.description}</td><td>${t.category}</td><td>${t.type}</td><td class="${t.type === "Income" ? "amount-income" : "amount-expense"}">${t.type === "Income" ? "+" : "-"}${fmt(t.amount)}</td><td><button type="button" class="btn-delete" onclick="window.__delTx(${t.id})">Delete</button></td>`;
+          tableBody.appendChild(tr);
+        });
+      }
+      window.__delTx = id => { transactions = transactions.filter(t => t.id !== id); save(); updateSummary(); renderTable(); };
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const d = descInput.value.trim(), a = parseFloat(amountInput.value), dt = dateInput.value;
+        if (!d || isNaN(a) || a <= 0 || !dt) { errorMsg.textContent = "Please enter a valid description, amount > 0, and date."; return; }
+        errorMsg.textContent = "";
+        transactions.unshift({ id: Date.now(), date: dt, description: d, category: categoryInput.value, type: typeInput.value, amount: a });
+        save(); updateSummary(); renderTable(); descInput.value = ""; amountInput.value = "";
+      });
+      filterCategory.addEventListener("change", renderTable);
+      clearAllBtn.addEventListener("click", () => { if (confirm("Clear all transactions?")) { transactions = []; save(); updateSummary(); renderTable(); } });
+      dateInput.value = new Date().toISOString().split("T")[0];
+      updateSummary(); renderTable();
+    }
+  </script>
+</body>
+</html>
